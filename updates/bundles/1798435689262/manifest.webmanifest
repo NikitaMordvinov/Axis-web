@@ -1,0 +1,11 @@
+{
+  "name": "Axis",
+  "short_name": "Axis",
+  "description": "Тренировочные программы и аналитика",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#f3f6fa",
+  "lang": "ru"
+}
