@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = "axis-shell:" + scope + ":";
-const version = prefix + "v2";
+const version = prefix + "v3";
 const root = new URL("./", scope).href;
 const staticFiles = ["favicon.png", "manifest.webmanifest"].map(path => new URL(path, root).href);
 
