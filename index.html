@@ -7,19 +7,518 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./favicon.png" />
     <title>Axis</title>
-    <script type="module" crossorigin src="./assets/index-BdSvapeh.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CJLeck9n.css">
-    <link rel="stylesheet" href="./assets/site-intro-v1.css" />
-    <script defer src="./assets/site-intro-v1.js"></script>
+    <script type="module" crossorigin src="./assets/index-C7mUQ71d.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CxVLJ_Kw.css">
+    <style>
+#axis-web-intro {
+  --intro-bg: var(--bg, #f3f6fa);
+  --intro-text: var(--text, #18273e);
+  --intro-accent: #6d38d2;
+  --intro-size: min(100vw, 72vh, 740px);
+  --intro-duration: 3.1s;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--intro-bg);
+  color: var(--intro-text);
+  user-select: none;
+  touch-action: none;
+  animation: axis-curtain var(--intro-duration) linear both;
+}
+
+#axis-web-intro:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+
+.axisIntroStage {
+  position: relative;
+  width: var(--intro-size);
+  aspect-ratio: 10 / 7;
+  pointer-events: none;
+}
+
+.axisIntroStage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 42.857%;
+}
+
+.axisIntroHub {
+  position: absolute;
+  top: 42.857%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 24.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 28%, #fff, #f4f5f8 49%, #e2e4ef 84%);
+  box-shadow: inset 0 0.022em 0.06em #26155057, inset 0 0 0.11em #3c29632b;
+  font-size: calc(var(--intro-size) * 0.2);
+  transform: translate(-50%, -50%) scale(0);
+}
+
+.axisIntroHub img {
+  display: block;
+  width: 94%;
+}
+
+.axisIntroWord {
+  position: absolute;
+  top: 76.5%;
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+  font-family: "Adwaita Sans", Inter, system-ui, sans-serif;
+  font-weight: 850;
+  font-size: calc(var(--intro-size) * 0.105);
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+}
+
+.axisIntroWord span {
+  display: block;
+  animation: axis-title var(--intro-duration) cubic-bezier(0.2, 0.9, 0.26, 1) both;
+}
+
+#axis-web-intro[data-landing] ~ #root :is(.axisBrandMark, .mobileBrandMark) {
+  visibility: hidden;
+}
+
+@keyframes axis-curtain {
+  0%, 78% {
+    background-color: var(--intro-bg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  97%, 100% {
+    background-color: transparent;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes axis-title {
+  0%, 42% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  58%, 73% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.53, 0, 0.43, 1);
+  }
+  84%, 100% {
+    transform: translateY(-95%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce),
+  (display-mode: standalone),
+  (display-mode: fullscreen),
+  (display-mode: minimal-ui),
+  (display-mode: window-controls-overlay) {
+  #axis-web-intro:not([hidden]) {
+    display: none;
+    animation: none;
+  }
+}
+    </style>
   </head>
   <body>
-    <div id="axis-web-intro" aria-hidden="true">
-      <div class="axisIntroBrand">
-        <span class="axisIntroMark"><img src="./favicon.png" alt="" /></span>
-        <span class="axisIntroWord">Axis</span>
-        <span class="axisIntroLine"></span>
+    <div id="axis-web-intro" aria-hidden="true" hidden>
+      <div class="axisIntroStage">
+        <canvas></canvas>
+        <div class="axisIntroHub"><img src="./favicon.png" alt="" /></div>
+        <div class="axisIntroWord"><span>Axis</span></div>
       </div>
     </div>
+    <script>
+(() => {
+  const intro = document.getElementById('axis-web-intro');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const installed = ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'];
+  const native = ['AxisAndroid', 'AxisDesktop', '__TAURI_INTERNALS__', '__TAURI__'];
+  const inApp = navigator.standalone || installed.some(mode => matchMedia(`(display-mode: ${mode})`).matches);
+  const inShell = window.isTauri || native.some(bridge => bridge in window) || /Electron\//i.test(navigator.userAgent);
+  const onWeb = ['https:', 'http:'].includes(location.protocol) && location.hostname !== 'tauri.localhost';
+
+  if (reduced.matches || inApp || inShell || !onWeb) {
+    intro.remove();
+    return;
+  }
+
+  const baseAccent = '#6d38d2';
+  let accent = baseAccent;
+  const hex = /^#[0-9a-f]{6}$/i;
+
+  try {
+    const theme = JSON.parse(localStorage.getItem('axis.theme'));
+    const colors = theme?.mode === 'dark' ? { bg: '#10151f', text: '#e7edf7', blue: '#a78bfa' }
+      : theme?.mode === 'custom' ? theme.palette : null;
+    if (typeof colors?.blue === 'string' && hex.test(colors.blue)) accent = colors.blue.toLowerCase();
+    for (const key of ['bg', 'text']) {
+      const value = colors?.[key];
+      if (typeof value === 'string' && hex.test(value)) {
+        intro.style.setProperty('--intro-' + key, value);
+      }
+    }
+  } catch {}
+
+  intro.style.setProperty('--intro-accent', accent);
+
+  function hexToHsl(color) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    const light = (max + min) / 2;
+    if (!delta) return [0, 0, light];
+    const saturation = delta / (1 - Math.abs(2 * light - 1));
+    const hue = max === r ? ((g - b) / delta + 6) % 6
+      : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+    return [hue * 60, saturation, light];
+  }
+
+  const [baseHue, baseSaturation, baseLight] = hexToHsl(baseAccent);
+  const [accentHue, accentSaturation, accentLight] = hexToHsl(accent);
+
+  function tint(color) {
+    if (accent === baseAccent) return color;
+    const [hue, saturation, light] = hexToHsl(color);
+    const h = (hue - baseHue + accentHue + 360) % 360;
+    const s = Math.min(1, saturation * accentSaturation / baseSaturation);
+    const l = light < baseLight
+      ? light * accentLight / baseLight
+      : accentLight + (light - baseLight) * (1 - accentLight) / (1 - baseLight);
+    const alpha = color.length === 9 ? parseInt(color.slice(7), 16) / 255 : 1;
+    return `hsla(${h}, ${s * 100}%, ${l * 100}%, ${alpha})`;
+  }
+
+  const tintedStops = stops => stops.map(([position, color]) => [position, tint(color)]);
+
+  const canvas = intro.querySelector('canvas');
+  const hub = intro.querySelector('.axisIntroHub');
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !intro.getAnimations) {
+    intro.remove();
+    return;
+  }
+
+  const pi = Math.PI;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const progress = (time, start, end) => Math.max(0, Math.min(1, (time - start) / (end - start)));
+  const smooth = t => t * t * (3 - 2 * t);
+  const easeOut = t => 1 - (1 - t) ** 3;
+
+  function gradient(x1, y1, x2, y2, stops) {
+    const paint = ctx.createLinearGradient(x1, y1, x2, y2);
+    for (const [position, color] of stops) paint.addColorStop(position, color);
+    return paint;
+  }
+
+  function oval(x, y, rx, ry, fill) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, 2 * pi);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function shadow(x, y, radius, height, opacity) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(radius, height);
+    const paint = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    paint.addColorStop(0, `rgba(16, 13, 48, ${opacity})`);
+    paint.addColorStop(0.4, `rgba(28, 31, 72, ${opacity * 0.55})`);
+    paint.addColorStop(1, 'rgba(55, 61, 104, 0)');
+    oval(0, 0, 1, 1, paint);
+    ctx.restore();
+  }
+
+  const rubber = tintedStops([
+    [0, '#eddfff'], [0.05, '#cdaaFF'], [0.24, '#9962ff'],
+    [0.5, '#6d38d2'], [0.8, '#412093'], [1, '#241452']
+  ]);
+  const steel = [
+    [0, '#7b799f'], [0.05, '#e9eaff'], [0.2, '#afafce'], [0.36, '#fafaff'],
+    [0.48, '#c6c7e1'], [0.65, '#6a6b93'], [0.84, '#424064'], [1, '#aeafcc']
+  ];
+  const violet = gradient(-108, -151, 72, 158, tintedStops([
+    [0, '#bf91ff'], [0.24, '#8952ef'], [0.68, '#6734c4'], [1, '#44209a']
+  ]));
+  const bevel = gradient(-82, -152, 63, 158, tintedStops([
+    [0, '#f0e3ff'], [0.14, '#c094ff'], [0.48, '#9657ff'], [0.87, '#5427ac'], [1, '#2b125e']
+  ]));
+  const groove = gradient(-92, -126, 77, 120, tintedStops([
+    [0, '#50229d'], [0.42, '#311469'], [0.8, '#210b57'], [1, '#7140d1']
+  ]));
+
+  function makeKnurling() {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 6;
+    const pen = tile.getContext('2d');
+    pen.strokeStyle = '#27264c66';
+    pen.lineWidth = 1.2;
+    pen.moveTo(0, 0);
+    pen.lineTo(6, 6);
+    pen.moveTo(6, 0);
+    pen.lineTo(0, 6);
+    pen.stroke();
+    pen.fillStyle = '#ffffff97';
+    pen.fillRect(2, 1, 2, 1);
+    pen.fillRect(0, 4, 1, 1);
+    return ctx.createPattern(tile, 'repeat');
+  }
+
+  const knurling = makeKnurling();
+
+  function cylinder(front, back, finish) {
+    ctx.beginPath();
+    ctx.ellipse(back.x, 0, back.rx, back.ry, 0, -pi / 2, pi / 2);
+    ctx.ellipse(front.x, 0, front.rx, front.ry, 0, pi / 2, 1.5 * pi);
+    ctx.closePath();
+    const height = (front.ry + back.ry) / 2;
+    ctx.fillStyle = gradient(0, -height, 0, height, finish);
+    ctx.fill();
+  }
+
+  function endFace(plane, draw) {
+    ctx.save();
+    ctx.translate(plane.x, 0);
+    ctx.scale(plane.rx / 168, plane.ry / 168);
+    draw();
+    ctx.restore();
+  }
+
+  function disc(radius, paint, y = 0) {
+    oval(0, y, radius, radius, paint);
+  }
+
+  function grips(angle) {
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 2; i++) {
+      ctx.rotate(pi);
+      for (let x = -18; x <= 18; x += 12) {
+        ctx.beginPath();
+        ctx.moveTo(x - 6, -140);
+        ctx.lineTo(x + 6, -161);
+        ctx.strokeStyle = tint('#cc9cff9c');
+        ctx.stroke();
+        ctx.translate(-1.7, -1);
+        ctx.strokeStyle = tint('#361279c9');
+        ctx.stroke();
+        ctx.translate(1.7, 1);
+      }
+    }
+    ctx.restore();
+  }
+
+  function plateFace(open, angle) {
+    disc(168, bevel);
+    disc(165, violet, 1);
+    disc(135, bevel, 1);
+    disc(134, groove);
+    disc(132, violet, 1);
+    const inner = mix(77, 123, open);
+    disc(inner + 3, bevel, -1);
+    disc(inner + 2, groove);
+    disc(inner, violet, 1);
+    if (open > 0) {
+      ctx.globalAlpha = open;
+      grips(angle);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawBarbell(time) {
+    const load = easeOut(progress(time, 0, 0.15));
+    const turn = smooth(progress(time, 0.1675, 0.47));
+    const open = smooth(progress(time, 0.34, 0.48));
+    const lock = easeOut(progress(time, 0.375, 0.565));
+    const angle = (1.01 - 0.17 * load) * (1 - turn);
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    const focal = 1400;
+    const gap = 68 * (1 - load);
+    const radius = 145;
+    const end = -342 - gap;
+
+    function plane(position, r) {
+      const depth = focal + position * cos;
+      const denominator = depth ** 2 - (r * sin) ** 2;
+      return {
+        x: focal * sin * (position * depth + cos * r ** 2) / denominator,
+        rx: focal * r * (focal * cos + position) / denominator,
+        ry: focal * r / Math.sqrt(denominator)
+      };
+    }
+
+    function plate(position) {
+      const front = plane(position, radius);
+      const back = plane(position + 44, radius);
+      cylinder(front, back, rubber);
+      endFace(front, () => plateFace(position === end ? open : 0, 0.55 - (1 - lock)));
+    }
+
+    function shaft(start, finish, r, grip = false) {
+      const front = plane(start, r);
+      cylinder(front, plane(finish, r), steel);
+      if (grip) {
+        ctx.fillStyle = knurling;
+        ctx.fill();
+      }
+      endFace(front, () => {
+        disc(168, '#4c486b');
+        disc(159, '#e8e6f9');
+        disc(151, '#9592b2');
+      });
+    }
+
+    const near = plane(end, radius);
+    const far = plane(249, radius);
+    const zoom = mix(1.06, 168 / near.ry, turn);
+    const roll = (-0.15 - 0.095 * load) * (1 - turn);
+    const slide = mix(39, -near.x, smooth(turn));
+    const lift = mix(8 - 25 * load, -50, turn);
+    const center = face => ({
+      x: (face.x + slide) * zoom * Math.cos(roll),
+      y: lift + (face.x + slide) * zoom * Math.sin(roll)
+    });
+    const front = center(near);
+    const back = center(far);
+    const horizon = front.y + near.ry * zoom;
+    const offset = 56 * (1 - turn);
+
+    ctx.clearRect(-500, -350, 1000, 700);
+    shadow(back.x + offset, back.y + far.ry * zoom + offset, 160, 34, 0.25 * (1 - turn));
+    shadow(front.x + offset, horizon, 218, 36, 0.22);
+    shadow(front.x + offset, horizon - 1, 122, 14, 0.42);
+
+    ctx.save();
+    ctx.translate(0, lift);
+    ctx.rotate(roll);
+    ctx.scale(zoom, zoom);
+    ctx.translate(slide, 0);
+    if (turn < 1) {
+      shaft(342, 409 + gap, 24);
+      plate(298 + gap);
+      plate(249);
+      shaft(236, 250, 34);
+      shaft(-236, 236, 17, true);
+      shaft(91, 106, 17.3);
+      shaft(-106, -91, 17.3);
+      shaft(-250, -236, 34);
+      plate(-293);
+    }
+    plate(end);
+    if (open < 1) {
+      const cap = end - 66 * (1 - open);
+      shaft(end - 10, end, 34);
+      shaft(cap, end - 10, 25);
+      endFace(plane(cap, 23), () => {
+        disc(168, '#dcdafa');
+        disc(155, groove);
+        disc(147, violet);
+      });
+    }
+    ctx.restore();
+
+    const size = open * zoom / 168;
+    return { x: front.x, y: front.y, roll, sx: near.rx * size, sy: near.ry * size };
+  }
+
+  let unit;
+  let target;
+  let frame;
+  let still;
+  let timer;
+
+  function resize() {
+    unit = canvas.clientWidth / 1000;
+    const resolution = unit * Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(1000 * resolution);
+    canvas.height = Math.round(700 * resolution);
+    ctx.setTransform(resolution, 0, 0, resolution, canvas.width / 2, canvas.height / 2);
+    target = null;
+    still = null;
+  }
+
+  function destination() {
+    const mark = document.querySelector('#root .axisBrandMark, #root .mobileBrandMark');
+    const rect = mark?.getBoundingClientRect();
+    if (!rect?.width || !unit) return null;
+    intro.dataset.landing = '';
+    return {
+      x: rect.left + rect.width / 2 - intro.clientWidth / 2,
+      y: rect.top + rect.height / 2 - intro.clientHeight / 2 + 50 * unit,
+      scale: rect.width / (244 * unit)
+    };
+  }
+
+  function move(time) {
+    if (time < 0.565 || !still) still = drawBarbell(time);
+    if (time >= 0.74 && !target) target = destination();
+
+    const travel = smooth(progress(time, 0.74, 0.98));
+    const release = smooth(progress(time, 0.74, 0.875));
+    const dx = (target?.x ?? 0) * travel;
+    const dy = (target?.y ?? 0) * travel - 48 * Math.sin(pi * travel);
+    const scale = mix(1, target?.scale ?? 0.85, travel);
+    const x = dx + still.x * unit;
+    const y = dy + (still.y + 50) * unit;
+    hub.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)
+      rotate(${still.roll}rad) scale(${still.sx * scale}, ${still.sy * scale})`;
+    if (time >= 0.74) {
+      canvas.style.opacity = 1 - release;
+      canvas.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+      hub.style.borderRadius = (50 - 27 * release) + '%';
+      hub.style.opacity = target ? 1 : 1 - travel;
+      if (release === 1) {
+        hub.style.background = '#f4f5f8';
+        hub.style.boxShadow = 'none';
+      }
+    }
+  }
+
+  function finish() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    removeEventListener('resize', resize);
+    removeEventListener('pagehide', finish);
+    reduced.removeEventListener('change', finish);
+    intro.remove();
+  }
+
+  intro.hidden = false;
+  const timeline = intro.getAnimations()[0];
+  if (!timeline) {
+    finish();
+    return;
+  }
+  const duration = timeline.effect.getTiming().duration;
+  timer = setTimeout(finish, duration + 100);
+  timeline.finished.then(finish, finish);
+  addEventListener('resize', resize);
+  addEventListener('pagehide', finish);
+  reduced.addEventListener('change', finish);
+  resize();
+
+  function tick() {
+    move((timeline.currentTime || 0) / duration);
+    frame = requestAnimationFrame(tick);
+  }
+
+  tick();
+})();
+    </script>
     <div id="root"></div>
   </body>
 </html>
